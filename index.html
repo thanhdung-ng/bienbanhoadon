@@ -76,7 +76,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-off
    <div class="row"><div><label>Mẫu số</label><input id="iForm" value="1"></div><div><label>Ký hiệu</label><input id="iSer" value="C26TBC"></div></div>
    <div class="row"><div><label>Số hóa đơn</label><input id="iNo"></div><div><label>Ngày hóa đơn</label><input id="iDate" type="date"></div></div>
    <label id="lReason">Lý do điều chỉnh</label><input id="reason">
-   <div id="adjOnly"><label>Nội dung trước điều chỉnh</label><textarea id="before"></textarea><label>Nội dung sau điều chỉnh</label><textarea id="after"></textarea></div>
+   <div id="adjOnly"><label>Nội dung trước điều chỉnh</label><textarea id="before"></textarea><label>Nội dung sau điều chỉnh</label><select id="afterSel"><option value="">-- Chọn --</option><option>Thay đổi tổng tiền</option><option>Thay đổi số lượng</option><option>Thay đổi trọng lượng</option><option value="Khác">Khác (nhập tay)</option></select><textarea id="after" style="display:none;margin-top:6px" placeholder="Nhập nội dung khác"></textarea></div>
   </div>
   <button class="btn" id="pdf" type="button">Xuất PDF</button>
   <p class="sub" id="msg" style="color:#d93025;display:none"></p>
@@ -92,10 +92,12 @@ function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function fd(v){if(!v)return"…/…/……";var p=v.split("-");return p[2]+"/"+p[1]+"/"+p[0]}
 function v(i){return esc($(i).value)}
+function aft(){var s=$("afterSel").value;return s==="Khác"?$("after").value:s}
 function render(){
  var adj=type==="adj",w=adj?"điều chỉnh":"thay thế",b=BR[$("branch").value];
  $("sName").value=b.n;$("sMst").value=b.m;$("sAddr").value=b.a;$("sRep").value=b.r;
  $("adjOnly").style.display=adj?"":"none";
+ $("after").style.display=$("afterSel").value==="Khác"?"":"none";
  $("lReason").textContent="Lý do "+w;
  $("bAdj").className=adj?"on":"";$("bRepl").className=adj?"":"on";
  var h='<div class="c"><b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b><br><b>Độc lập - Tự do - Hạnh phúc</b><br>---oOo---</div>'
@@ -109,7 +111,7 @@ function render(){
  +'<p>1. Thông tin hóa đơn bị '+w+':</p>'
  +'<table class="t"><tr><td><b>Mẫu số:</b> '+v("iForm")+'</td><td><b>Ký hiệu:</b> '+v("iSer")+'</td></tr><tr><td><b>Số hóa đơn:</b> '+v("iNo")+'</td><td><b>Ngày:</b> '+fd($("iDate").value)+'</td></tr></table>'
  +'<p class="pre"><b>Lý do '+w+':</b> '+v("reason")+'</p>';
- if(adj)h+='<p class="pre"><b>Nội dung trước điều chỉnh:</b> '+v("before")+'</p><p class="pre"><b>Nội dung sau điều chỉnh:</b> '+v("after")+'</p>';
+ if(adj)h+=(v("before")?'<p class="pre"><b>Nội dung trước điều chỉnh:</b> '+v("before")+'</p>':'')+'<p class="pre"><b>Nội dung sau điều chỉnh:</b> '+esc(aft())+'</p>';
  h+='<p>Biên bản được hai bên nhất trí và lập thành hai bản (02 bản), mỗi bên giữ một bản (01 bản) và có giá trị pháp lý như nhau.</p>'
  +'<p>Chúng tôi cam kết và hoàn toàn chịu trách nhiệm về việc '+w+' hóa đơn điện tử này.</p>'
  +'<div class="sig"><div>ĐẠI DIỆN BÊN MUA<i>(Ký, ghi rõ họ tên)</i></div><div>ĐẠI DIỆN BÊN BÁN<i>(Ký, ghi rõ họ tên)</i></div></div>';
@@ -121,14 +123,15 @@ function render(){
 $("bAdj").onclick=function(){type="adj";render()};
 $("bRepl").onclick=function(){type="rep";render()};
 $("pdf").onclick=function(){
- var ids=["no","date","bName","bMst","bCccd","bAddr","bRep","iForm","iSer","iNo","iDate","reason"];
- if(type==="adj")ids.push("before","after");
+ var ids=["no","date","bName","bAddr","bRep","iForm","iSer","iNo","iDate","reason"];
+ if(type==="adj")ids.push($("afterSel").value==="Khác"?"after":"afterSel");
  var first=null,m=$("msg");
  document.querySelectorAll(".err").forEach(function(e){e.classList.remove("err")});
  ids.forEach(function(i){var e=$(i);if(!e.value.trim()){e.classList.add("err");if(!first)first=e}});
- if(first){m.textContent="Vui lòng nhập đủ các ô được tô đỏ (trừ ô Chức vụ) trước khi xuất PDF.";m.style.display="block";first.focus();return}
+ if(!$("bMst").value.trim()&&!$("bCccd").value.trim()){$("bMst").classList.add("err");$("bCccd").classList.add("err");if(!first)first=$("bMst")}
+ if(first){m.textContent="Vui lòng nhập đủ các ô được tô đỏ (trừ ô Chức vụ; Mã số thuế hoặc CCCD chỉ cần nhập 1 trong 2) trước khi xuất PDF.";m.style.display="block";first.focus();return}
  m.style.display="none";window.print()};
-document.addEventListener("input",function(e){e.target.classList.remove("err")});
+document.addEventListener("input",function(e){e.target.classList.remove("err");if(e.target.id==="bMst"||e.target.id==="bCccd"){$("bMst").classList.remove("err");$("bCccd").classList.remove("err")}});
 $("theme").onclick=function(){var d=document.documentElement,dark=d.getAttribute("data-theme")==="dark";d.setAttribute("data-theme",dark?"light":"dark");this.textContent=dark?"🌙 Nền tối":"☀️ Nền sáng"};
 document.querySelectorAll("input,select,textarea").forEach(function(e){e.addEventListener("input",render);e.addEventListener("change",render)});
 render();
