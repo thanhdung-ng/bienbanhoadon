@@ -10,7 +10,7 @@
 *{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px}
-.app{display:grid;grid-template-columns:minmax(320px,400px) minmax(0,1fr);gap:20px;padding:20px;max-width:1400px;margin:0 auto}
+.app{display:grid;grid-template-columns:minmax(320px,400px) minmax(0,1fr);gap:20px;padding:20px;max-width:1500px;margin:0 auto}
 @media(max-width:900px){.app{grid-template-columns:1fr;padding:12px}}
 h1{font-size:20px;margin:0 0 4px}
 .sub{color:var(--mut);margin:0 0 14px;font-size:13px}
@@ -25,23 +25,32 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-off
 .btn:focus-visible,.tg:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .pv{overflow:auto}
 .pv small{color:var(--mut);display:block;margin-bottom:8px}
-.paper{background:#fff;color:#000;width:210mm;max-width:100%;height:296mm;overflow:hidden;padding:12mm 16mm;margin:0 auto;font-family:"Times New Roman",Times,serif;font-size:12pt;line-height:1.25;box-shadow:0 2px 12px rgba(0,0,0,.25)}
-.paper .c{text-align:center}
+.paper{display:flex;flex-direction:column;background:#fff;color:#000;width:210mm;max-width:100%;min-height:296mm;overflow:hidden;padding:15mm 18mm;margin:0 auto;font-family:"Times New Roman",Times,serif;font-size:12.5pt;line-height:1.45;box-shadow:0 2px 12px rgba(0,0,0,.25)}
+.paper-heading{text-align:center;margin-bottom:7mm}
+.paper-heading h3{font-size:1.2em;text-align:center;margin:5mm 0 2mm;text-transform:uppercase}
+.paper-heading .doc-number{text-align:center}
+.paper-body{display:flex;flex:1;flex-direction:column;justify-content:space-between;gap:4mm}
+.paper-body p{margin:2px 0;text-align:justify}
+.paper-body .section-title{margin-top:2mm}
+.paper-body .intro{margin-top:2mm}
 .paper b{font-weight:700}
-.paper p{margin:2px 0;text-align:justify}
-.paper h3{font-size:1.15em;text-align:center;margin:8px 0 2px;text-transform:uppercase}
-.paper table.t{border-collapse:collapse;width:100%;margin:4px 0}
-.paper table.t td{border:0;padding:2px 8px;width:50%}
-.sig{display:flex;justify-content:space-around;text-align:center;margin-top:12px;font-weight:700}
-.sig div{min-width:40%;min-height:70px}
+.paper table.t{border-collapse:collapse;width:100%;margin:2mm 0}
+.paper table.t td{border:0;padding:2px 8px;width:50%;vertical-align:top}
+.paper .pre{white-space:pre-wrap}
+.paper-footer{padding-top:8mm}
+.sig{display:flex;justify-content:space-around;gap:12mm;text-align:center;font-weight:700}
+.sig div{flex:1;min-height:30mm}
 .sig i{display:block;font-weight:400;font-size:11pt}
-.pre{white-space:pre-wrap}
 .err{border-color:#d93025!important;background:rgba(217,48,37,.08)!important}
 #msg{color:#b42318}
 @page{size:A4;margin:0}
 @media print{
- body{background:#fff}.app{display:block;padding:0}.form,.pv small{display:none}
- .paper{box-shadow:none;width:210mm;height:296mm;padding:12mm 16mm;margin:0}
+ html,body{width:210mm;height:297mm;background:#fff}
+ body{margin:0}
+ .app{display:block;width:210mm;max-width:none;padding:0;margin:0}
+ .form,.pv small{display:none!important}
+ .pv{overflow:visible}
+ .paper{display:flex;width:210mm;max-width:none;height:297mm;min-height:297mm;padding:15mm 18mm;margin:0;overflow:hidden;box-shadow:none;font-size:12pt}
 }
 </style>
 </head>
@@ -50,7 +59,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-off
  <main class="form">
   <button class="tg" id="theme" type="button">🌙 Nền tối</button>
   <h1>Tạo biên bản hóa đơn</h1>
-  <p class="sub">Thông tin hóa đơn được lấy từ danh sách. Bạn chỉ cần chọn ngày lập và bổ sung nội dung biên bản.</p>
+  <p class="sub">Thông tin hóa đơn đã được lấy từ danh sách. Bạn chỉ cần chọn ngày lập và bổ sung nội dung biên bản.</p>
   <p class="sub" id="importStatus" role="status" aria-live="polite" style="display:none"></p>
 
   <section class="card">
@@ -94,46 +103,60 @@ var type="adj";
 var invoice=null;
 function $(id){return document.getElementById(id)}
 function esc(value){return String(value==null?"":value).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
-function fd(value){if(!value)return"…/…/……";var p=value.split("-");return p.length===3?p[2]+"/"+p[1]+"/"+p[0]:"…/…/……"}
+function fd(value){
+ if(!value)return"…/…/……";
+ var parts=value.split("-");
+ return parts.length===3?parts[2]+"/"+parts[1]+"/"+parts[0]:"…/…/……";
+}
 function field(value){return esc(value||"")}
-function normalized(value){return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\u0111/g,"d")}{return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()}
+function normalized(value){
+ return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").toLowerCase();
+}
 function afterValue(){return $("afterSel").value==="Khác"?$("after").value:$("afterSel").value}
-function render(){
- var adj=type==="adj",word=adj?"điều chỉnh":"thay thế";
+function makeDocument(){
+ var adjusted=type==="adj",word=adjusted?"điều chỉnh":"thay thế";
  var seller=invoice&&BR[invoice.sellerTaxCode]?BR[invoice.sellerTaxCode]:null;
- var buyerName=invoice?invoice.customerName:"";
  var buyerLines=invoice?[
-  '<p><b>BÊN MUA: '+field(buyerName)+'</b></p>',
+  '<p><b>BÊN MUA: '+field(invoice.customerName)+'</b></p>',
   '<p>Họ và tên người mua hàng: '+field(invoice.buyerName)+'</p>',
   '<p>Mã số thuế: '+field(invoice.customerTaxCode)+'</p>',
   '<p>Địa chỉ: '+field(invoice.address)+'</p>'
  ].join(""):"";
- var sellerLines=seller?'<p><b>BÊN BÁN: '+field(seller.n)+'</b></p><p>Mã số thuế: '+field(seller.m)+'</p><p>Địa chỉ: '+field(seller.a)+'</p><p>Người đại diện: '+field(seller.r)+'</p>':"";
- $("adjOnly").style.display=adj?"":"none";
+ var sellerLines=seller
+  ?'<p><b>BÊN BÁN: '+field(seller.n)+'</b></p><p>Mã số thuế: '+field(seller.m)+'</p><p>Địa chỉ: '+field(seller.a)+'</p><p>Người đại diện: '+field(seller.r)+'</p>'
+  :"";
+ var html='<div class="paper-heading">'
+  +'<div><b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b><br><b>Độc lập - Tự do - Hạnh phúc</b><br>---oOo---</div>'
+  +'<h3>Biên bản '+word+' hóa đơn</h3>'
+  +'<div class="doc-number">Số: '+(invoice?field(invoice.invoiceNumber):"……")+'</div>'
+  +'</div>'
+  +'<div class="paper-body">'
+  +'<p>- Căn cứ Nghị định số 254/2026/NĐ-CP của Chính phủ: Quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế số 108/2025/QH15 về hóa đơn điện tử, chứng từ điện tử.</p>'
+  +'<p>- Căn cứ Thông tư số 91/2026/TT-BTC ngày 30/06/2026 của Bộ Tài chính quy định một số điều của Luật Quản lý thuế và Nghị định số 254/2026/NĐ-CP của Chính phủ về hóa đơn điện tử, chứng từ điện tử.</p>'
+  +'<p>Hôm nay, ngày '+fd($("date").value)+' chúng tôi gồm có:</p>'
+  +sellerLines+buyerLines
+  +'<p class="intro">Chúng tôi thống nhất cùng tiến hành lập biên bản về việc '+word+' hóa đơn điện tử sau:</p>'
+  +'<p class="section-title"><b>1. Thông tin hóa đơn bị '+word+':</b></p>'
+  +(invoice?'<table class="t"><tr><td><b>Mẫu số:</b> '+field(invoice.sampleNumber)+'</td><td><b>Ký hiệu:</b> '+field(invoice.symbol)+'</td></tr><tr><td><b>Số hóa đơn:</b> '+field(invoice.invoiceNumber)+'</td><td><b>Ngày:</b> '+fd(invoice.invoiceDate?invoice.invoiceDate.slice(0,10):"")+'</td></tr></table>':"")
+  +'<p class="pre"><b>Lý do '+word+':</b> '+field($("reason").value)+'</p>';
+ if(adjusted){
+  if($("before").value)html+='<p class="pre"><b>Nội dung trước điều chỉnh:</b> '+field($("before").value)+'</p>';
+  html+='<p class="pre"><b>Nội dung sau điều chỉnh:</b> '+field(afterValue())+'</p>';
+ }
+ html+='<p>Biên bản được hai bên nhất trí và lập thành hai bản (02 bản), mỗi bên giữ một bản (01 bản) và có giá trị pháp lý như nhau.</p>'
+  +'<p>Chúng tôi cam kết và hoàn toàn chịu trách nhiệm về việc '+word+' hóa đơn điện tử này.</p>'
+  +'</div>'
+  +'<div class="paper-footer"><div class="sig"><div>ĐẠI DIỆN BÊN MUA<i>(Ký, ghi rõ họ tên)</i></div><div>ĐẠI DIỆN BÊN BÁN<i>(Ký, ghi rõ họ tên)</i></div></div></div>';
+ return html;
+}
+function render(){
+ var adjusted=type==="adj";
+ $("adjOnly").style.display=adjusted?"":"none";
  $("after").style.display=$("afterSel").value==="Khác"?"":"none";
- $("lReason").textContent="Lý do "+word;
- $("contentTitle").textContent=adj?"Nội dung điều chỉnh":"Nội dung thay thế";
-
- var h='<div class="c"><b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b><br><b>Độc lập - Tự do - Hạnh phúc</b><br>---oOo---</div>'
- +'<h3>Biên bản '+word+' hóa đơn</h3>'
- +'<p>- Căn cứ Nghị định số 254/2026/NĐ-CP của Chính phủ: Quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế số 108/2025/QH15 về hóa đơn điện tử, chứng từ điện tử.</p>'
- +'<p>- Căn cứ Thông tư số 91/2026/TT-BTC ngày 30/06/2026 của Bộ Tài chính Quy định một số điều của Luật Quản lý thuế và Nghị định số 254/2026/NĐ-CP của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế số 108/2025/QH15 về hóa đơn điện tử, chứng từ điện tử.</p>'
- +'<p>Hôm nay, ngày '+fd($("date").value)+' chúng tôi gồm có:</p>'
- +sellerLines+buyerLines
- +'<p>Chúng tôi thống nhất cùng tiến hành lập biên bản về việc '+word+' hóa đơn điện tử sau:</p>'
- +'<p>1. Thông tin hóa đơn bị '+word+':</p>'
- +(invoice?'<table class="t"><tr><td><b>Mẫu số:</b> '+field(invoice.sampleNumber)+'</td><td><b>Ký hiệu:</b> '+field(invoice.symbol)+'</td></tr><tr><td><b>Số hóa đơn:</b> '+field(invoice.invoiceNumber)+'</td><td><b>Ngày:</b> '+fd(invoice.invoiceDate?invoice.invoiceDate.slice(0,10):"")+'</td></tr></table>':"")
- +'<p class="pre"><b>Lý do '+word+':</b> '+field($("reason").value)+'</p>';
- if(adj)h+=( $("before").value?'<p class="pre"><b>Nội dung trước điều chỉnh:</b> '+field($("before").value)+'</p>':"")
- +'<p class="pre"><b>Nội dung sau điều chỉnh:</b> '+field(afterValue())+'</p>';
- h+='<p>Biên bản được hai bên nhất trí và lập thành hai bản (02 bản), mỗi bên giữ một bản (01 bản) và có giá trị pháp lý như nhau.</p>'
- +'<p>Chúng tôi cam kết và hoàn toàn chịu trách nhiệm về việc '+word+' hóa đơn điện tử này.</p>'
- +'<div class="sig"><div>ĐẠI DIỆN BÊN MUA<i>(Ký, ghi rõ họ tên)</i></div><div>ĐẠI DIỆN BÊN BÁN<i>(Ký, ghi rõ họ tên)</i></div></div>';
- $("paper").innerHTML=h;
- var paper=$("paper"),size=12;
- paper.style.fontSize=size+"pt";
- while(paper.scrollHeight>paper.clientHeight+1&&size>7){size-=0.25;paper.style.fontSize=size+"pt"}
- document.title="Bien ban "+word+" hoa don "+(invoice?invoice.invoiceNumber:"");
+ $("lReason").textContent="Lý do "+(adjusted?"điều chỉnh":"thay thế");
+ $("contentTitle").textContent="Nội dung "+(adjusted?"điều chỉnh":"thay thế");
+ $("paper").innerHTML=makeDocument();
+ document.title="Biên bản "+(adjusted?"điều chỉnh":"thay thế")+" hóa đơn"+(invoice?" "+invoice.invoiceNumber:"");
 }
 function invoicePayloadIsValid(data){
  if(!data||typeof data!=="object"||Array.isArray(data))return false;
@@ -144,9 +167,9 @@ function invoicePayloadIsValid(data){
  });
 }
 function showError(message,element){
- var msg=$("msg");
- msg.textContent=message;
- msg.style.display="block";
+ var messageElement=$("msg");
+ messageElement.textContent=message;
+ messageElement.style.display="block";
  if(element){element.classList.add("err");element.focus()}
 }
 function clearErrors(){
@@ -162,8 +185,16 @@ $("pdf").onclick=function(){
  if(type==="adj"&&!afterValue().trim()){showError("Vui lòng chọn hoặc nhập nội dung sau điều chỉnh.",$("afterSel"));return}
  window.print();
 };
-document.addEventListener("input",function(event){event.target.classList.remove("err");$("msg").style.display="none";render()});
-document.addEventListener("change",function(event){event.target.classList.remove("err");$("msg").style.display="none";render()});
+document.addEventListener("input",function(event){
+ event.target.classList.remove("err");
+ $("msg").style.display="none";
+ render();
+});
+document.addEventListener("change",function(event){
+ event.target.classList.remove("err");
+ $("msg").style.display="none";
+ render();
+});
 $("theme").onclick=function(){
  var root=document.documentElement,dark=root.getAttribute("data-theme")==="dark";
  root.setAttribute("data-theme",dark?"light":"dark");
@@ -178,11 +209,11 @@ window.addEventListener("message",function(event){
   return;
  }
  if(message.type!=="vnpt:invoice-data"||typeof message.requestId!=="string"||message.requestId.length>100||!invoicePayloadIsValid(message.invoice))return;
- invoice=message.invoice;
- var status=normalized(invoice.status);
- if(status.indexOf("thay the")!==-1)type="rep";
- else if(status.indexOf("dieu chinh")!==-1)type="adj";
+ var invoiceStatus=normalized(message.invoice.status);
+ if(invoiceStatus.indexOf("thay the")!==-1)type="rep";
+ else if(invoiceStatus.indexOf("dieu chinh")!==-1)type="adj";
  else return;
+ invoice=message.invoice;
  render();
  $("importStatus").textContent="Đã nhận thông tin hóa đơn "+invoice.invoiceNumber+" · Biên bản "+(type==="adj"?"điều chỉnh":"thay thế")+".";
  $("importStatus").style.display="block";
