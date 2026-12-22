@@ -122,7 +122,7 @@ function render(){
  +sellerLines+buyerLines
  +'<p>Chúng tôi thống nhất cùng tiến hành lập biên bản về việc '+word+' hóa đơn điện tử sau:</p>'
  +'<p>1. Thông tin hóa đơn bị '+word+':</p>'
- (invoice?'<table class="t"><tr><td><b>Mẫu số:</b> '+field(invoice.sampleNumber)+'</td><td><b>Ký hiệu:</b> '+field(invoice.symbol)+'</td></tr><tr><td><b>Số hóa đơn:</b> '+field(invoice.invoiceNumber)+'</td><td><b>Ngày:</b> '+fd(invoice.invoiceDate?invoice.invoiceDate.slice(0,10):"")+'</td></tr></table>':"")
+ +(invoice?'<table class="t"><tr><td><b>Mẫu số:</b> '+field(invoice.sampleNumber)+'</td><td><b>Ký hiệu:</b> '+field(invoice.symbol)+'</td></tr><tr><td><b>Số hóa đơn:</b> '+field(invoice.invoiceNumber)+'</td><td><b>Ngày:</b> '+fd(invoice.invoiceDate?invoice.invoiceDate.slice(0,10):"")+'</td></tr></table>':"")
  +'<p class="pre"><b>Lý do '+word+':</b> '+field($("reason").value)+'</p>';
  if(adj)h+=( $("before").value?'<p class="pre"><b>Nội dung trước điều chỉnh:</b> '+field($("before").value)+'</p>':"")
  +'<p class="pre"><b>Nội dung sau điều chỉnh:</b> '+field(afterValue())+'</p>';
