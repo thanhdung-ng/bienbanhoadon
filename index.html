@@ -96,7 +96,7 @@ function $(id){return document.getElementById(id)}
 function esc(value){return String(value==null?"":value).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function fd(value){if(!value)return"…/…/……";var p=value.split("-");return p.length===3?p[2]+"/"+p[1]+"/"+p[0]:"…/…/……"}
 function field(value){return esc(value||"")}
-function normalized(value){return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()}
+function normalized(value){return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\u0111/g,"d")}{return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()}
 function afterValue(){return $("afterSel").value==="Khác"?$("after").value:$("afterSel").value}
 function render(){
  var adj=type==="adj",word=adj?"điều chỉnh":"thay thế";
