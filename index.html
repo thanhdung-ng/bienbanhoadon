@@ -45,12 +45,17 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-off
 #msg{color:#b42318}
 @page{size:A4;margin:0}
 @media print{
- html,body{width:210mm;height:297mm;background:#fff}
+ html,body{width:210mm;min-height:297mm;height:auto;background:#fff}
  body{margin:0}
  .app{display:block;width:210mm;max-width:none;padding:0;margin:0}
  .form,.pv small{display:none!important}
  .pv{overflow:visible}
- .paper{display:flex;width:210mm;max-width:none;height:297mm;min-height:297mm;padding:15mm 18mm;margin:0;overflow:hidden;box-shadow:none;font-size:12pt}
+ .paper{display:block;box-sizing:border-box;width:210mm;max-width:none;height:auto;min-height:297mm;padding:12mm 16mm;margin:0;overflow:visible;box-shadow:none;font-size:11.5pt;line-height:1.3}
+ .paper-heading{margin-bottom:5mm}
+ .paper-body{display:block}
+ .paper-body p{margin:2mm 0}
+ .paper-footer{margin-top:10mm;padding-top:0;break-inside:avoid}
+ .sig{break-inside:avoid}
 }
 </style>
 </head>
