@@ -49,6 +49,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-off
  <div class="form">
   <button class="tg" id="theme" type="button">🌙 Nền tối</button><h1>Tạo biên bản hóa đơn</h1>
   <p class="sub">Chọn loại biên bản và chi nhánh, nhập thông tin bên mua và hóa đơn, xem trước bên phải rồi xuất PDF.</p>
+  <p class="sub" id="importStatus" role="status" aria-live="polite" style="display:none"></p>
 
   <div class="card"><h2>1 · Loại biên bản</h2>
    <div class="seg"><button id="bAdj" class="on" type="button">Điều chỉnh</button><button id="bRepl" type="button">Thay thế</button></div>
@@ -87,6 +88,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-off
 <script>
 var BR={dn:{n:"Công Ty Cổ Phần Chăn Nuôi C.P. Việt Nam-Chi Nhánh 3 Tại Đồng Nai",m:"3600224423-016",a:"Khu Công nghiệp Biên Hòa II, Phường Long Hưng, Thành phố Đồng Nai, Việt Nam",r:"Jaturong Yotharak"},
 bp:{n:"CÔNG TY CỔ PHẦN CHĂN NUÔI C.P. VIỆT NAM - CHI NHÁNH TẠI BÌNH PHƯỚC",m:"3600224423-032",a:"N12 Số lô 7-8, Đường Tôn Đức Thắng, Khu phố 1, Phường Đồng Xoài, Thành Phố Đồng Nai, Việt Nam",r:"Lê Đình Công"}};
+var ALLOWED_APP_ORIGIN="https://exact-gulf-eeb835603c-eastasia.webapp.fabricapps.net";
 var type="adj";
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -134,6 +136,48 @@ $("pdf").onclick=function(){
 document.addEventListener("input",function(e){e.target.classList.remove("err");if(e.target.id==="bMst"||e.target.id==="bCccd"){$("bMst").classList.remove("err");$("bCccd").classList.remove("err")}});
 $("theme").onclick=function(){var d=document.documentElement,dark=d.getAttribute("data-theme")==="dark";d.setAttribute("data-theme",dark?"light":"dark");this.textContent=dark?"🌙 Nền tối":"☀️ Nền sáng"};
 document.querySelectorAll("input,select,textarea").forEach(function(e){e.addEventListener("input",render);e.addEventListener("change",render)});
+function invoicePayloadIsValid(data){
+ if(!data||typeof data!=="object"||Array.isArray(data))return false;
+ return ["sampleNumber","symbol","invoiceNumber"].every(function(key){
+  return typeof data[key]==="string"&&data[key].trim().length>0&&data[key].length<=200;
+ })&&["invoiceDate","status","sellerTaxCode","customerName","buyerName","customerTaxCode","address"].every(function(key){
+  return data[key]===undefined||(typeof data[key]==="string"&&data[key].length<=1000);
+ });
+}
+function setImportedValue(id,value){
+ $(id).value=typeof value==="string"?value:"";
+ $(id).dispatchEvent(new Event("input",{bubbles:true}));
+}
+window.addEventListener("message",function(event){
+ if(!ALLOWED_APP_ORIGIN||event.origin!==ALLOWED_APP_ORIGIN||!window.opener||event.source!==window.opener)return;
+ var message=event.data;
+ if(!message||typeof message!=="object"||message.version!==1)return;
+ if(message.type==="vnpt:invoice-hello"){
+  window.opener.postMessage({type:"vnpt:generator-ready",version:1},event.origin);
+  return;
+ }
+ if(message.type!=="vnpt:invoice-data"||typeof message.requestId!=="string"||message.requestId.length>100||!invoicePayloadIsValid(message.invoice))return;
+
+ var invoice=message.invoice;
+ setImportedValue("iForm",invoice.sampleNumber);
+ setImportedValue("iSer",invoice.symbol);
+ setImportedValue("iNo",invoice.invoiceNumber);
+ setImportedValue("iDate",typeof invoice.invoiceDate==="string"?invoice.invoiceDate.slice(0,10):"");
+ setImportedValue("bName",invoice.customerName);
+ setImportedValue("bBuyer",invoice.buyerName);
+ setImportedValue("bMst",invoice.customerTaxCode);
+ setImportedValue("bAddr",invoice.address);
+ if(invoice.sellerTaxCode==="3600224423-016")$("branch").value="dn";
+ else if(invoice.sellerTaxCode==="3600224423-032")$("branch").value="bp";
+ if(invoice.status==="Hóa đơn thay thế")type="rep";
+ else if(invoice.status==="Hóa đơn điều chỉnh")type="adj";
+ render();
+
+ var status=$("importStatus");
+ status.textContent="Đã nhận thông tin hóa đơn "+invoice.invoiceNumber+". Kiểm tra lại thông tin trước khi xuất PDF.";
+ status.style.display="block";
+ window.opener.postMessage({type:"vnpt:invoice-received",version:1,requestId:message.requestId},event.origin);
+});
 render();
 </script>
 </body>
